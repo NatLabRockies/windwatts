@@ -74,15 +74,7 @@ if not _skip_data_init:
             )
 
     # Initialize S3 data fetchers
-    s3_data_fetchers["era5-timeseries"] = S3DataFetcher(
-        bucket_name="windwatts-era5",
-        prefix="era5_timeseries",
-        grid="era5",
-        s3_key_template="era5",
-    )
-    s3_data_fetchers["wtk-timeseries"] = S3DataFetcher(
-        bucket_name="wtk-led", prefix="1224", grid="wtk", s3_key_template="wtk"
-    )
+    s3_data_fetchers["era5-timeseries"] = S3DataFetcher(model_key="era5-timeseries")
 
     # Register fetchers with DataFetcherRouter
     # Register with simple names: athena, s3 (not athena_era5, s3_era5)
@@ -508,6 +500,7 @@ def download_timeseries(
         ..., description="Data model, for example, era5-timeseries or wtk-timeseries"
     ),
     gridIndex: str = Query(..., description="Grid index identifier"),
+    height: Optional[int] = Query(None, description="Height in meters"),
     year_range: Optional[str] = Query(
         None, description="Range of years for download. Format: YYYY-YYYY"
     ),
@@ -533,6 +526,7 @@ def download_timeseries(
 
     - **model**: Data model, for example, era5-timeseries or wtk-timeseries
     - **gridIndex**: Grid index from grid-points endpoint
+    - **height**: Hub Height in meters
     - **year_range**: Range of years for download. Format: YYYY-YYYY.
     - **year_set**: Full or Sample dataset to download (optional)
     - **years**: Specific years to include (optional). Example: [2015, 2019, 2022]
@@ -550,6 +544,7 @@ def download_timeseries(
             years,
             year_range,
             year_set,
+            height,
         )
 
         return StreamingResponse(
@@ -590,6 +585,7 @@ def download_timeseries_batch(
 
     - **model**: Data model (era5-timeseries or wtk-timeseries)
     - **payload**: Request body containing:
+      - **height**: Hub Height in meters
       - **locations**: List of grid locations with indices (use grid-points endpoint)
       - **years**: Specific years to include (optional). Example: [2015, 2019, 2022]
       - **year_range**: Range of years for download. Format: YYYY-YYYY. (optional)
@@ -612,6 +608,7 @@ def download_timeseries_batch(
                     payload.years,
                     payload.year_range,
                     payload.year_set,
+                    payload.height,
                 )
                 file_name = f"wind_data_{format_coordinate(loc.latitude)}_{format_coordinate(loc.longitude)}.csv"
                 zf.writestr(file_name, csv_content)
@@ -739,6 +736,7 @@ def post_energy_timeseries(
             payload.years,
             payload.year_range,
             payload.year_set,
+            payload.height
         )
 
         return StreamingResponse(
@@ -775,6 +773,7 @@ def download_timeseries_energy_batch(
     - **payload**: Request body containing:
       - **locations**: List of grid locations with indices (use grid-points endpoint)
       - **turbine**:  Turbine name (built-in reference only), ignored for custom power curve.
+      - **height**: Hub Height in meters.
       - **custom_power_curve**: Power curve data (required for custom curve)
       - **years**: Specific years to include (optional). Example: [2015, 2019, 2022]
       - **year_range**: Range of years for download. Format: YYYY-YYYY. (optional)
@@ -799,6 +798,7 @@ def download_timeseries_energy_batch(
                     payload.years,
                     payload.year_range,
                     payload.year_set,
+                    payload.height
                 )
                 file_name = f"wind_energy_data_{format_coordinate(loc.latitude)}_{format_coordinate(loc.longitude)}.csv"
                 zf.writestr(file_name, csv_content)
