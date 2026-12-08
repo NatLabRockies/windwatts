@@ -1,5 +1,8 @@
-# Use the official Python image with Debian trixie
-FROM python:3.13-slim-trixie
+# Base image. The defaults are the public image; a build can use another registry for it
+# (--build-arg DOCKERHUB_REGISTRY=...) or another tag (--build-arg BASE_IMAGE_TAG=...).
+ARG DOCKERHUB_REGISTRY=docker.io
+ARG BASE_IMAGE_TAG=3.13-slim-trixie
+FROM ${DOCKERHUB_REGISTRY}/library/python:${BASE_IMAGE_TAG}
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1

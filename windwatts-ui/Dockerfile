@@ -1,3 +1,10 @@
+# Registry for the Node build image, and the nginx image the "split-nginx" target is built on. The defaults
+# are the public images, so a plain `docker build .` needs nothing else. A build can point these at other
+# registries/images (--build-arg DOCKERHUB_REGISTRY=... NGINX_REPO=... BASE_IMAGE_TAG=...).
+ARG DOCKERHUB_REGISTRY=docker.io
+ARG NGINX_REPO=wodby/nginx
+ARG BASE_IMAGE_TAG=1.30
+
 # Use the base image from NodeJS
 FROM node:22-bookworm AS certificates
 
@@ -7,7 +14,7 @@ RUN apt-get update && apt-get upgrade -y && \
     curl -fsSLk -o /usr/local/share/ca-certificates/nrel_xca1.crt https://raw.github.nlr.gov/TADA/nrel-certs/v20251216/certs/nrel_xca1.pem && \
     update-ca-certificates
 
-FROM node:22-alpine AS build
+FROM ${DOCKERHUB_REGISTRY}/library/node:22-alpine AS build
 
 RUN apk update && apk upgrade
 
@@ -35,7 +42,19 @@ COPY . .
 
 RUN npm run build
 
-# TODO use split NGINX
+# Target "split-nginx": the wodby-layout nginx image (NGINX_REPO:BASE_IMAGE_TAG). Its vhost comes from the
+# html preset (SPA fallback to index.html); response headers are set with NGINX_* environment variables
+# at deploy time instead of nginx.conf.
+FROM ${NGINX_REPO}:${BASE_IMAGE_TAG} AS split-nginx
+
+ENV NGINX_VHOST_PRESET="html" \
+    NGINX_SERVER_ROOT="/var/www/html/web"
+
+USER root
+COPY --from=build --chown=wodby:wodby /app/dist /var/www/html/web
+USER wodby
+
+# Default target (must stay last): stock nginx with the repository's nginx.conf.
 FROM nginx:alpine
 
 RUN apk update && apk upgrade && apk add --no-cache ca-certificates
