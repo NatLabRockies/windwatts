@@ -87,13 +87,7 @@ export const SummaryCards = memo(() => {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "1fr",
-          "@container results-pane (min-width: 380px)": {
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          },
-          "@container results-pane (min-width: 470px)": {
-            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-          },
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
           gap: 2,
         }}
       >
@@ -141,11 +135,19 @@ export const SummaryCards = memo(() => {
 
   return (
     <Box
-      sx={{
+      sx={(theme) => ({
         display: "grid",
-        gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+        gridTemplateColumns: "1fr",
+        [theme.breakpoints.up("sm")]: {
+          "@container results-pane (min-width: 380px)": {
+            gridTemplateColumns: "repeat(2, 1fr)",
+          },
+          "@container results-pane (min-width: 470px)": {
+            gridTemplateColumns: "repeat(3, 1fr)",
+          },
+        },
         gap: 2,
-      }}
+      })}
     >
       {/* Card 1 — Wind Speed */}
       {windLoading ? (
