@@ -10,6 +10,8 @@ export const RightPane = () => {
       sx={{
         bgcolor: "background.paper",
         p: 2,
+        containerName: "results-pane",
+        containerType: "inline-size",
         "> *": {
           color: "text.primary",
         },

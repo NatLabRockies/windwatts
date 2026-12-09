@@ -3,7 +3,10 @@ import { Link, Box, AppBar, Toolbar } from "@mui/material";
 import { Settings } from "../settings";
 import { RightPane } from "../resultPane";
 import { Footer } from "../Footer";
-import { DESKTOP_RESULTS_PANE_WIDTH } from "../../constants";
+import {
+  DESKTOP_RESULTS_PANE_WIDTH,
+  NARROW_DESKTOP_RESULTS_PANE_WIDTH,
+} from "../../constants";
 
 export function LayoutDesktop() {
   const APP_TITLE = import.meta.env.VITE_APP_TITLE || "Wind Watts";
@@ -68,7 +71,10 @@ export function LayoutDesktop() {
         <Box
           className="right-pane"
           sx={{
-            width: DESKTOP_RESULTS_PANE_WIDTH,
+            width: {
+              xs: NARROW_DESKTOP_RESULTS_PANE_WIDTH,
+              lg: DESKTOP_RESULTS_PANE_WIDTH,
+            },
             bgcolor: "background.paper",
             overflowY: "auto",
             borderLeft: "1px solid #ddd",

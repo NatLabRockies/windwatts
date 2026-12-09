@@ -84,7 +84,10 @@ export const ProductionCard = memo(
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
+              gridTemplateColumns: "1fr",
+              "@container results-pane (min-width: 380px)": {
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              },
               gap: 2,
             }}
           >
@@ -203,10 +206,9 @@ export const ProductionCard = memo(
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: {
-                xs: "1fr",
-                sm: "repeat(2, minmax(0, 1fr))",
-                md: "repeat(3, minmax(0, 1fr))",
+              gridTemplateColumns: "1fr",
+              "@container results-pane (min-width: 380px)": {
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
               },
               gap: 2,
             }}
