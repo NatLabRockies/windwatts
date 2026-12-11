@@ -135,11 +135,6 @@ MODEL_CONFIG = {
             "spatial_resolution": "2 km",
             "temporal_resolution": "1 hour",
         },
-        "s3": {
-            "prefix": "1224",
-            "partition_template": "{prefix}/year={year}/varset=all/index={index}/{index}_{year}_all.csv.gz",
-            "partition_columns": ["year", "index"],
-        },
         "links": ["https://www.nlr.gov/grid/wind-toolkit"],
         "references": [
             "Draxl, C., B.M. Hodge, A. Clifton, and J. McCaa. 2015. Overview and Meteorological Validation of the Wind Integration National Dataset Toolkit (Technical Report, NREL/TP-5000-61740). Golden, CO: National Laboratory of the Rockies",
