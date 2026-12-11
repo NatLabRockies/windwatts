@@ -721,7 +721,7 @@ class ProductionRequestPayload(BaseModel):
 class AthenaSourceConfig(BaseModel):
     bucket_name: str = Field(..., description="S3 bucket where the dataset lives")
     athena_table_name: str = Field(
-        ..., description="Primary Athena table (partitioned by index)"
+        "", description="Athena table; empty for S3-only sources"
     )
 
 
