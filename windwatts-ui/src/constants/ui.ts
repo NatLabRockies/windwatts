@@ -6,13 +6,15 @@ export const FLAG_RESET_DELAY = 100;
 
 export const MOBILE_BOTTOM_SHEET_HEIGHT = "90vh";
 export const MOBILE_BOTTOM_SHEET_COLLAPSED_HEIGHT = "120px";
+export const NARROW_DESKTOP_RESULTS_PANE_WIDTH = 420;
+export const DESKTOP_RESULTS_PANE_WIDTH = 530;
 export const SETTINGS_MODAL_WIDTH = 400;
 export const SETTINGS_MODAL_MAX_HEIGHT = "80vh";
 
 export const DEFAULT_MAP_CENTER = { lat: 39.7392, lng: -104.9903 };
 export const INITIAL_MAP_ZOOM = 12;
 
-export const MOBILE_BREAKPOINT = "sm";
+export const MOBILE_BREAKPOINT = "md";
 
 export const MONTH_NAMES = [
   "Jan",

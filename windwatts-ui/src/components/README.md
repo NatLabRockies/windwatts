@@ -118,7 +118,7 @@ import { Settings } from "../components/settings";
 
 ## Key Features
 
-- **Platform Separation**: Clear separation between desktop and mobile components
+- **Platform Separation**: Clear separation between desktop and mobile components. `Layout` and `MapView` render the mobile view below `MOBILE_BREAKPOINT` (`md`, 900px), covering phones and portrait tablets.
 - **Modular Organization**: Components grouped by functionality
 - **Type Safety**: TypeScript throughout with centralized type definitions
 - **Consistent Exports**: Clean public API through index files

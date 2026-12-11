@@ -51,15 +51,10 @@
     }
   }
 
-  /* 
-   * MUI md breakpoint (900px) - for main app responsiveness
-   * This handles the main app layout using MUI's breakpoint system
+  /*
+   * MUI md breakpoint (900px) - for NREL footer compatibility
    */
   @media (min-width: 900px) {
-    .right-pane {
-      width: 530px;
-    }
-
     .nrel-footer-wrapper footer .nrel-footer-logos-container {
       width: 100%;
       margin-bottom: 32px;

@@ -79,7 +79,7 @@ const ProductionDisplay = ({
       component={Box}
       sx={{
         width: "100%",
-        overflowX: { xs: "auto", md: "visible" }, // Only scroll on small screens (below 900px)
+        overflowX: "auto",
       }}
     >
       <Table size="small" sx={{ width: "100%" }}>
