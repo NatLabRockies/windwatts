@@ -56,17 +56,19 @@ VITE_MAP_ID=YOUR_MAP_ID
       "bucket_name": "NAME_OF_THE_ERA5_S3_BUCKET",
       "athena_table_name": "NAME_OF_THE_ATHENA_TABLE_FOR_ERA5"
     },
-    "ensemble-quantiles": {
-      "bucket_name": "NAME_OF_THE_ENSEMBLE_S3_BUCKET",
-      "athena_table_name": "NAME_OF_THE_ATHENA_TABLE_FOR_ENSEMBLE"
-    },
-    "wem-quantiles": {
-      "bucket_name": "NAME_OF_THE_WEM_S3_BUCKET",
-      "athena_table_name": "NAME_OF_THE_ATHENA_TABLE_FOR_WEM"
+    "era5-timeseries": {
+      "bucket_name": "NAME_OF_THE_ERA5_S3_BUCKET",
+      "athena_table_name": ""
     }
   }
 }
 ```
+
+> Source keys must match the `MODEL_CONFIG` keys in `app/config/model_config.py`
+> (e.g. `wtk-timeseries`, `era5-quantiles`, `ensemble-quantiles`, `wem-quantiles`,
+> `era5-timeseries`). `athena` models need a `bucket_name` and `athena_table_name`;
+> the `s3`-only model (`era5-timeseries`) needs only a `bucket_name`. See the
+> backend README for the environment-variable equivalents used in production.
 
 ### 3. Run the App
 
