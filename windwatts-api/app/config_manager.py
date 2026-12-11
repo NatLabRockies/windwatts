@@ -62,11 +62,7 @@ class ConfigManager:
                         break
         # Package the sources with required fields into `sources`
         for source, fields in source_fields.items():
-            if "bucket_name" in fields and "athena_table_name" in fields:
-                sources[source] = {
-                    "bucket_name": fields["bucket_name"],
-                    "athena_table_name": fields["athena_table_name"],
-                }
+            sources[source] = dict(fields)
         # check if all keys have been set
         if (
             all(
