@@ -246,9 +246,13 @@ def validate_year_set(year_set: str) -> str:
     return year_set
 
 
-def validate_heights(heights: list[int], model: str) -> list[int]:
-    """Validate an explicit list of windspeed heights (native or interpolatable)."""
-    return [validate_height(model, h, "windspeed") for h in heights]
+def validate_heights(
+    model: str, heights: Optional[list[int]], height_type: str = "windspeed"
+) -> list[int]:
+    """Validate an explicit list of heights (native or interpolatable)."""
+    if not heights:
+        return MODEL_CONFIG[model]["heights"].get(height_type)
+    return [validate_height(model, h, height_type) for h in heights]
 
 
 def validate_years(years: list[int], model: str) -> list[int]:
