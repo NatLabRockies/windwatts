@@ -31,7 +31,7 @@ const LayoutMobileContent = () => {
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100vh" }}>
       <Box sx={{ flexGrow: 0 }}>
-        <AppHeader logoHeight={32} titleVariant="h6" />
+        <AppHeader />
       </Box>
 
       <Box

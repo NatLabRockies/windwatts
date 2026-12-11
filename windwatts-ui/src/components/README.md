@@ -109,7 +109,7 @@ Components used across multiple platforms:
 
 ### App-Level Components
 
-- **AppHeader**: Top bar shared by the map layouts and content pages
+- **AppHeader**: Top bar shared by the map layouts and content pages; navigation collapses into a menu below `MOBILE_BREAKPOINT`
 - **ContentPageLayout**: Header, content, and footer for full-page content
 
 ## Usage
