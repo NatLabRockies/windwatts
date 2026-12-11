@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from scipy.interpolate import CubicSpline
 from typing import List, Optional
-from app.config.model_config import MODEL_CONFIG, TEMPORAL_SCHEMAS
+from app.config.model_config import MODEL_CONFIG, TEMPORAL_SCHEMAS, S3_SCHEMAS
 
 
 def resolve_heights(target_height: int, available_heights: list[int]) -> dict:
@@ -272,7 +272,7 @@ def resolve_timeseries_columns(
         return None, None
     schema = MODEL_CONFIG[model]["schema"]
     temporal_cols = TEMPORAL_SCHEMAS[schema]["column_config"]["temporal_columns"]
-    partition_cols = MODEL_CONFIG[model]["s3"]["partition_columns"]
+    partition_cols = S3_SCHEMAS[MODEL_CONFIG[model]["s3_schema"]]["partition_columns"]
 
     available_ws_heights = MODEL_CONFIG[model]["heights"]["windspeed"]
     available_wd_heights = MODEL_CONFIG[model]["heights"]["winddirection"]
