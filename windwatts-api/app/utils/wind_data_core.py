@@ -232,7 +232,7 @@ def get_timeseries_core(
         years (List[int]): List of years to retrieve, default to sample years.
         year_range (str): Range of years for download. Format: YYYY-YYYY.
         year_set (str): Full or Sample dataset to download.
-        heights (List[int]): Windspeed heights to include; empty/None reads all native columns.
+        heights (List[int]): Windspeed heights to include; None/empty -> the model's native windspeed heights.
         include_winddirection (bool): Also include the winddirection column for each
             requested height (native heights only). Used by windrose; off by default.
         return_dataframe: If True, return DataFrame instead of CSV string
@@ -256,11 +256,7 @@ def get_timeseries_core(
     else:
         resolved_years = MODEL_CONFIG[model]["years"].get("sample", [])
 
-    if heights:
-        resolved_heights = validate_heights(heights, model)
-    else:
-        # No height filter -> read all native columns, no interpolation.
-        resolved_heights = []
+    resolved_heights = validate_heights(model, heights)
 
     params = {"gridIndices": gridIndices, "years": resolved_years}
 
@@ -316,11 +312,7 @@ def get_timeseries_energy_core(
 ):
     turbine = validate_powercurve(turbine, custom_power_curve)
 
-    if heights:
-        resolved_heights = validate_heights(heights, model)
-    else:
-        # Energy needs windspeed at every native height by default.
-        resolved_heights = MODEL_CONFIG[model]["heights"]["windspeed"]
+    resolved_heights = validate_heights(model, heights)
 
     df = get_timeseries_core(
         model,
