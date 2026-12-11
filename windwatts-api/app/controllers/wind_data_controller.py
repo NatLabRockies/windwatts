@@ -7,7 +7,7 @@ import re
 import os
 
 from app.config_manager import ConfigManager
-from app.config.model_config import MODEL_CONFIG, TEMPORAL_SCHEMAS
+from app.config.model_config import MODEL_CONFIG, TEMPORAL_SCHEMAS, S3_SCHEMAS
 from app.data_fetchers.s3_data_fetcher import S3DataFetcher
 from app.data_fetchers.athena_data_fetcher import AthenaDataFetcher
 from app.data_fetchers.data_fetcher_router import DataFetcherRouter
@@ -64,25 +64,48 @@ if not _skip_data_init:
     )
     try:
         athena_config = AthenaConfig(**config_manager.get_config())
-        s3_config = S3Config(**config_manager.get_s3_config("era5-timeseries"))
     except Exception as e:
         raise RuntimeError(f"Invalid data source configuration: {e}") from e
 
     # Initialize spatial
     init_spatial()
 
-    # Initialize Athena data fetchers
-    for model_key in MODEL_CONFIG.keys():
-        if MODEL_CONFIG[model_key]["source"] == "athena":
+    # Initialize a data fetcher per model based on its source (athena or s3)
+    for model_key, model_cfg in MODEL_CONFIG.items():
+        source = model_cfg["source"]
+        source_cfg = athena_config.sources.get(model_key)
+        if source_cfg is None or (
+            source == "athena" and not source_cfg.athena_table_name
+        ):
+            env_prefix = f"SOURCES_{model_key.upper().replace('-', '_')}"
+            required = ["BUCKET_NAME"] + (
+                ["ATHENA_TABLE_NAME"] if source == "athena" else []
+            )
+            env_vars = ", ".join(f"{env_prefix}_{field}" for field in required)
+            raise RuntimeError(
+                f"Missing data source configuration for '{model_key}' (source={source}). "
+                f"Add it under 'sources' in the config file or set {env_vars}."
+            )
+
+        if source == "athena":
             athena_data_fetchers[model_key] = AthenaDataFetcher(
                 athena_config=athena_config, model_key=model_key
             )
-
-    # Initialize S3 data fetchers
-    s3_data_fetchers["era5-timeseries"] = S3DataFetcher(
-        s3_config=s3_config,
-        model_key="era5-timeseries",
-    )
+        elif source == "s3":
+            s3_schema = S3_SCHEMAS[model_cfg["s3_schema"]]
+            s3_config = S3Config(
+                bucket=source_cfg.bucket_name,
+                prefix=model_cfg["s3_prefix"],
+                partition_template=s3_schema["partition_template"],
+                partition_columns=s3_schema["partition_columns"],
+            )
+            s3_data_fetchers[model_key] = S3DataFetcher(
+                s3_config=s3_config, model_key=model_key
+            )
+        else:
+            raise RuntimeError(
+                f"Invalid source '{source}' for '{model_key}'. Valid sources are 'athena' and 's3'."
+            )
 
     # Register fetchers with DataFetcherRouter
     # Register with simple names: athena, s3 (not athena_era5, s3_era5)
