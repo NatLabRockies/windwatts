@@ -1,6 +1,5 @@
 import os
 import json
-from app.config.model_config import MODEL_CONFIG
 
 
 class ConfigManager:
@@ -33,12 +32,6 @@ class ConfigManager:
             "Local configuration file not found and required config environment variables are not set."
         )
 
-    def get_s3_config(self, model_key: str) -> dict:
-        resolved = self.get_config()
-        structure = MODEL_CONFIG[model_key]["s3"]
-        bucket_name = resolved["sources"][model_key]["bucket_name"]
-        return {"bucket": bucket_name, **structure}
-
     def _get_config_from_env(self):
         """
         Retrieve configuration from environment variables.
@@ -69,10 +62,7 @@ class ConfigManager:
                         break
         # Package the sources with required fields into `sources`
         for source, fields in source_fields.items():
-            sources[source] = {
-                "bucket_name": fields["bucket_name"],
-                "athena_table_name": fields.get("athena_table_name", ""),
-            }
+            sources[source] = dict(fields)
         # check if all keys have been set
         if (
             all(
