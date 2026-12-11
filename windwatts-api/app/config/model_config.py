@@ -69,10 +69,35 @@ TEMPORAL_SCHEMAS = {
     },
 }
 
+S3_SCHEMAS = {
+    "year_index_csv": {
+        "description": "Gzipped CSV per (year, grid index)",
+        "partition_template": "{prefix}/year={year}/index={index}/{year}_{index}.csv.gz",
+        "partition_columns": ["year", "index"],
+    },
+    "year_varset_index_csv": {
+        "description": "Gzipped CSV per (year, grid index) with a varset partition (WTK 1224 layout)",
+        "partition_template": "{prefix}/year={year}/varset=all/index={index}/{index}_{year}_all.csv.gz",
+        "partition_columns": ["year", "index"],
+    },
+    "index_csv": {
+        "description": "Gzipped CSV per grid index, no temporal partition",
+        "partition_template": "{prefix}/index={index}/{index}.csv.gz",
+        "partition_columns": ["index"],
+    },
+    "tile_parquet": {
+        "description": "Parquet file per spatial tile",
+        "partition_template": "{prefix}/tile={tile}/data.parquet",
+        "partition_columns": ["tile"],
+    },
+}
+
 MODEL_CONFIG = {
     "era5-quantiles": {
         "source": "athena",
         "schema": "quantile_yearly",
+        "s3_schema": "year_index_csv",
+        "s3_prefix": "era5_quantiles",
         "years": {"full": list(range(2013, 2024)), "sample": [2020, 2021, 2022, 2023]},
         "heights": {"windspeed": [30, 40, 50, 60, 80, 100], "winddirection": []},
         "interpolation": True,
@@ -85,11 +110,6 @@ MODEL_CONFIG = {
             "spatial_resolution": "31 km",
             "temporal_resolution": "1 hour",
         },
-        "s3": {
-            "prefix": "era5_quantiles",
-            "partition_template": "{prefix}/year={year}/index={index}/{year}_{index}.csv.gz",
-            "partition_columns": ["year", "index"],
-        },
         "links": ["https://www.ecmwf.int/en/forecasts/dataset/ecmwf-reanalysis-v5"],
         "references": [
             'Phillips, C., L. M. Sheridan, P. Conry, D. K. Fytanidis, D. Duplyakin, S. Zisman, N. Duboc, M. Nelson, R. Kotamarthi, R. Linn, M. Broersma, T. Spijkerboer, and H. Tinnesand. 2022. "Evaluation of Obstacle Modelling Approaches for Resource Assessment and Small Wind Turbine Siting: Case Study in the Northern Netherlands." Wind Energy Science 7: 1153-1169. https://doi.org/10.5194/wes-7-1153-2022'
@@ -98,6 +118,8 @@ MODEL_CONFIG = {
     "wtk-timeseries": {
         "source": "athena",
         "schema": "aggregated_mohr",
+        "s3_schema": "year_varset_index_csv",
+        "s3_prefix": "1224",
         "years": {"full": list(range(2000, 2021)), "sample": [2018, 2019, 2020]},
         "heights": {
             "windspeed": [40, 60, 80, 100, 120, 140, 160, 200],
@@ -128,6 +150,8 @@ MODEL_CONFIG = {
     "ensemble-quantiles": {
         "source": "athena",
         "schema": "quantile_atemporal",
+        "s3_schema": "index_csv",
+        "s3_prefix": "ensemble",
         "years": {"full": [], "sample": []},
         "heights": {"windspeed": [30, 40, 50, 60, 80, 100], "winddirection": []},
         "interpolation": True,
@@ -140,11 +164,6 @@ MODEL_CONFIG = {
             "spatial_resolution": "31 km",
             "temporal_resolution": "1 hour",
         },
-        "s3": {
-            "prefix": "ensemble",
-            "partition_template": "{prefix}/index={index}/{index}.csv.gz",
-            "partition_columns": ["index"],
-        },
         "links": [],
         "references": [
             "Kevin Menear, Sameer Shaik, Lindsay Sheridan, Dmitry Duplyakin, and Caleb Phillips. Methods for High-Accuracy Wind Resource Assessment to Support Distributed Wind Turbine Siting."
@@ -153,6 +172,8 @@ MODEL_CONFIG = {
     "wem-quantiles": {
         "source": "athena",
         "schema": "quantile_atemporal",
+        "s3_schema": "tile_parquet",
+        "s3_prefix": "ensemble_101_gwa_na",
         "years": {"full": [], "sample": []},
         "heights": {"windspeed": [30, 40, 50, 60, 80, 100], "winddirection": []},
         "interpolation": True,
@@ -165,11 +186,6 @@ MODEL_CONFIG = {
             "spatial_resolution": "250m",
             "temporal_resolution": "1 hour",
         },
-        "s3": {
-            "prefix": "ensemble_101_gwa_na",
-            "partition_template": "{prefix}/tile={tile}/data.parquet",
-            "partition_columns": ["tile"],
-        },
         "links": [],
         "references": [
             "Kevin Menear, Sameer Shaik, Lindsay Sheridan, Dmitry Duplyakin, and Caleb Phillips. Methods for High-Accuracy Wind Resource Assessment to Support Distributed Wind Turbine Siting."
@@ -178,6 +194,8 @@ MODEL_CONFIG = {
     "era5-timeseries": {
         "source": "s3",
         "schema": "full_hourly",
+        "s3_schema": "year_index_csv",
+        "s3_prefix": "era5_timeseries",
         "years": {"full": list(range(2013, 2024)), "sample": [2020, 2021, 2022, 2023]},
         "heights": {
             "windspeed": [10, 30, 40, 50, 60, 80, 100],
@@ -192,11 +210,6 @@ MODEL_CONFIG = {
             "max_long": -44.224,
             "spatial_resolution": "31 km",
             "temporal_resolution": "1 hour",
-        },
-        "s3": {
-            "prefix": "era5_timeseries",
-            "partition_template": "{prefix}/year={year}/index={index}/{year}_{index}.csv.gz",
-            "partition_columns": ["year", "index"],
         },
         "links": ["https://www.ecmwf.int/en/forecasts/dataset/ecmwf-reanalysis-v5"],
         "references": [
