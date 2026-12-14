@@ -4,6 +4,7 @@ import pandas as pd
 from io import BytesIO
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from botocore.config import Config
+from botocore.exceptions import ClientError
 from .abstract_data_fetcher import AbstractDataFetcher
 from app.schemas import S3Config
 
@@ -57,10 +58,18 @@ class S3DataFetcher(AbstractDataFetcher):
 
         :param key: S3 object key.
         :param cols: Optional list of column names to load (passed to pandas.read_csv).
-        :return: DataFrame or None on error.
+        :return: DataFrame, or None if the object does not exist.
+        :raises ClientError
         """
         try:
             obj = self.s3_client.get_object(Bucket=self.bucket, Key=key)
+        except ClientError as e:
+            if e.response.get("Error", {}).get("Code") == "NoSuchKey":
+                print(f"Warning: S3 object not found: {key}")
+                return None
+            print(f"Error: Failed to fetch {key}: {e}")
+            raise
+        try:
             payload = obj["Body"].read()
             df = pd.read_csv(
                 BytesIO(payload),
@@ -69,7 +78,7 @@ class S3DataFetcher(AbstractDataFetcher):
             )
             return df
         except Exception as e:
-            print(f"Warning: Failed to fetch {key}: {e}")
+            print(f"Error: Failed to read {key}: {e}")
             raise
 
     def fetch_data(
