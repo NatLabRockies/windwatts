@@ -166,6 +166,19 @@ class TestV1WindspeedEndpoints:
         )
         assert response.status_code == 400
 
+    @patch(
+        "app.controllers.wind_data_controller.get_windspeed_core",
+        side_effect=RuntimeError("secret-connection-string"),
+    )
+    def test_windspeed_500_hides_exception_details(self, mock_core):
+        """Test 500 response omits exception text."""
+        response = client.get(
+            "/api/v1/era5-quantiles/windspeed?lat=40.0&lng=-70.0&height=40"
+        )
+        assert response.status_code == 500
+        assert response.json() == {"detail": "Internal server error"}
+        assert "secret-connection-string" not in response.text
+
 
 class TestV1ProductionEndpoints:
     """Test production endpoints for all models."""
