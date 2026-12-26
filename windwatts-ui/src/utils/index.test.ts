@@ -16,6 +16,7 @@ import {
   percentToFactor,
   applyLoss,
   roundToSignificantDigits,
+  validateExportHeight,
 } from ".";
 
 describe("convertUnit", () => {
@@ -216,5 +217,48 @@ describe("custom curve sharing", () => {
     expect(
       parseUrlParams(new URLSearchParams("turbine=unknown-reference")).turbine
     ).toBeUndefined();
+  });
+});
+
+describe("validateExportHeight", () => {
+  const available = [10, 30, 40, 50, 60, 80, 100];
+
+  test("accepts a native height", () => {
+    expect(validateExportHeight(80, [], available, 10)).toBeNull();
+  });
+
+  test("accepts an in-range custom height", () => {
+    expect(validateExportHeight(45, [80], available, 10)).toBeNull();
+  });
+
+  test("rejects non-integer heights", () => {
+    expect(validateExportHeight(45.5, [], available, 10)).toBe(
+      "Height must be a whole number."
+    );
+  });
+
+  test("rejects heights outside the available range", () => {
+    expect(validateExportHeight(5, [], available, 10)).toBe(
+      "Height must be between 10m and 100m."
+    );
+    expect(validateExportHeight(150, [], available, 10)).toBe(
+      "Height must be between 10m and 100m."
+    );
+  });
+
+  test("rejects duplicates", () => {
+    expect(validateExportHeight(45, [45], available, 10)).toBe(
+      "Height 45m is already selected."
+    );
+  });
+
+  test("rejects when the max number of heights is reached", () => {
+    expect(validateExportHeight(45, [10, 30], available, 2)).toBe(
+      "You can select up to 2 heights."
+    );
+  });
+
+  test("allows adding up to exactly the max", () => {
+    expect(validateExportHeight(45, [10], available, 2)).toBeNull();
   });
 });
