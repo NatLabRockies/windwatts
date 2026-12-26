@@ -3,6 +3,7 @@ import useSWR from "swr";
 import { getExportCSV, getBatchExportCSV, getModelInfo } from "../services/api";
 import { downloadWindDataCSV, downloadWindDataZIP } from "../services/download";
 import { SettingsContext } from "../providers/SettingsContext";
+import { TIMESERIES_DOWNLOAD_MODEL } from "../constants";
 import {
   isCustomTurbineId,
   resolveCustomCurve,
@@ -11,6 +12,8 @@ import {
 import { GridLocation } from "../types";
 
 export const useDownloadCSVFile = () => {
+  const [heightMode, setHeightMode] = useState<"custom" | "all">("all");
+  const [selectedHeights, setSelectedHeights] = useState<number[]>([]);
   const [isDownloading, setIsDownloading] = useState(false);
   const [includeEnergy, setIncludeEnergy] = useState(false);
   const [period, setPeriod] = useState<"hourly" | "monthly">("hourly");
@@ -28,10 +31,18 @@ export const useDownloadCSVFile = () => {
 
   const canDownload = !!(lat && lng && dataModel);
 
-  const { data: modelInfo } = useSWR(
-    dataModel ? `/api/v1/${dataModel}/info` : null,
-    () => (dataModel ? getModelInfo(dataModel) : null)
+  // Exports come from the timeseries model, so its /info drives the options
+  const downloadModel = TIMESERIES_DOWNLOAD_MODEL;
+  const { data: modelInfo, isLoading: isLoadingModelInfo } = useSWR(
+    `/api/v1/${downloadModel}/info`,
+    () => getModelInfo(downloadModel)
   );
+
+  const availableHeights: number[] = useMemo(() => {
+    const heights = modelInfo?.available_heights?.windspeed ?? [];
+    return [...heights].sort((a, b) => a - b);
+  }, [modelInfo]);
+  const canInterpolate: boolean = modelInfo?.supports_interpolation === "True";
 
   const fullYearRange: string = useMemo(() => {
     if (!modelInfo?.available_years) return "All available years";
@@ -50,6 +61,11 @@ export const useDownloadCSVFile = () => {
     return `${years[0]}-${years[years.length - 1]}`;
   }, [modelInfo]);
 
+  const heights: number[] | undefined =
+    heightMode === "custom" && selectedHeights.length > 0
+      ? [...selectedHeights].sort((a, b) => a - b)
+      : undefined;
+
   const downloadFile = async (
     gridLat: number,
     gridLng: number,
@@ -61,7 +77,7 @@ export const useDownloadCSVFile = () => {
       const response: Response = await getExportCSV(
         {
           gridIndex: gridIndex,
-          dataModel: dataModel!,
+          dataModel: downloadModel,
           period: period,
           ...(includeEnergy
             ? isCustomTurbine && customCurve
@@ -69,6 +85,7 @@ export const useDownloadCSVFile = () => {
               : { turbine }
             : {}),
           yearSet: yearSet,
+          heights: heights,
         },
         includeEnergy
       );
@@ -90,7 +107,7 @@ export const useDownloadCSVFile = () => {
       const response: Response = await getBatchExportCSV(
         {
           gridLocations: gridLocations,
-          dataModel: dataModel!,
+          dataModel: downloadModel,
           period: period,
           ...(includeEnergy
             ? isCustomTurbine && customCurve
@@ -98,6 +115,7 @@ export const useDownloadCSVFile = () => {
               : { turbine }
             : {}),
           yearSet: yearSet,
+          heights: heights,
         },
         includeEnergy
       );
@@ -126,5 +144,12 @@ export const useDownloadCSVFile = () => {
     setYearSet,
     fullYearRange,
     sampleYearRange,
+    heightMode,
+    setHeightMode,
+    selectedHeights,
+    setSelectedHeights,
+    availableHeights,
+    canInterpolate,
+    isLoadingModelInfo,
   };
 };
