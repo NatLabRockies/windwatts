@@ -19,6 +19,7 @@ import {
   ProductionRequestBody,
   TimeseriesEnergyRequestBody,
   TimeseriesEnergyBatchRequestBody,
+  GridLocation,
 } from "../types";
 
 export const fetchWrapper = async <T>(
@@ -241,6 +242,7 @@ export const getExportCSV = async (
     turbine,
     customPowerCurve,
     yearSet,
+    heights,
   }: CSVExportRequest,
   includeEnergy: boolean
 ): Promise<Response> => {
@@ -251,10 +253,10 @@ export const getExportCSV = async (
       );
     }
     // Energy export
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
     const url = `/api/v1/${dataModel}/timeseries/energy`;
     const body: TimeseriesEnergyRequestBody = { gridIndex, period };
     if (yearSet) body.year_set = yearSet;
+    if (heights?.length) body.heights = heights;
     if (customPowerCurve && customPowerCurve.length > 0) {
       body.custom_power_curve = {
         wind_speed_ms: customPowerCurve.map((p) => p.ws),
@@ -277,7 +279,7 @@ export const getExportCSV = async (
     if (yearSet) {
       params.append("year_set", yearSet);
     }
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
+    heights?.forEach((h) => params.append("heights", String(h)));
     const url = `/api/v1/${dataModel}/timeseries?${params.toString()}`;
     const options = {
       method: "GET",
@@ -298,6 +300,7 @@ export const getBatchExportCSV = async (
     turbine,
     customPowerCurve,
     yearSet,
+    heights,
   }: CSVBatchExportRequest,
   includeEnergy: boolean
 ): Promise<Response> => {
@@ -308,13 +311,13 @@ export const getBatchExportCSV = async (
       );
     }
     // Batch energy export
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
     const url = `/api/v1/${dataModel}/timeseries/energy/batch`;
     const body: TimeseriesEnergyBatchRequestBody = {
       locations: gridLocations,
       period,
     };
     if (yearSet) body.year_set = yearSet;
+    if (heights?.length) body.heights = heights;
     if (customPowerCurve && customPowerCurve.length > 0) {
       body.custom_power_curve = {
         wind_speed_ms: customPowerCurve.map((p) => p.ws),
@@ -336,11 +339,11 @@ export const getBatchExportCSV = async (
     if (yearSet) {
       params.append("year_set", yearSet);
     }
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
     const url = `/api/v1/${dataModel}/timeseries/batch?${params.toString()}`;
-    const body = {
+    const body: { locations: GridLocation[]; heights?: number[] } = {
       locations: gridLocations,
     };
+    if (heights?.length) body.heights = heights;
     const options = {
       method: "POST",
       headers: {
