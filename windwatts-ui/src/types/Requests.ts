@@ -89,6 +89,7 @@ export interface CSVExportRequest {
   customPowerCurve?: PowerCurvePoint[];
   yearSet?: "full" | "sample";
   heights?: number[];
+  includeWindDirection?: boolean;
 }
 
 export interface CSVBatchExportRequest {
@@ -99,4 +100,5 @@ export interface CSVBatchExportRequest {
   customPowerCurve?: PowerCurvePoint[];
   yearSet?: "full" | "sample";
   heights?: number[];
+  includeWindDirection?: boolean;
 }

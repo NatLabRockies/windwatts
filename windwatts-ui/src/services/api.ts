@@ -243,6 +243,7 @@ export const getExportCSV = async (
     customPowerCurve,
     yearSet,
     heights,
+    includeWindDirection,
   }: CSVExportRequest,
   includeEnergy: boolean
 ): Promise<Response> => {
@@ -280,6 +281,9 @@ export const getExportCSV = async (
       params.append("year_set", yearSet);
     }
     heights?.forEach((h) => params.append("heights", String(h)));
+    if (includeWindDirection) {
+      params.append("include_winddirection", "true");
+    }
     const url = `/api/v1/${dataModel}/timeseries?${params.toString()}`;
     const options = {
       method: "GET",
@@ -301,6 +305,7 @@ export const getBatchExportCSV = async (
     customPowerCurve,
     yearSet,
     heights,
+    includeWindDirection,
   }: CSVBatchExportRequest,
   includeEnergy: boolean
 ): Promise<Response> => {
@@ -333,24 +338,18 @@ export const getBatchExportCSV = async (
     });
   } else {
     // Batch timeseries export
-    const params = new URLSearchParams({
-      period: period,
-    });
-    if (yearSet) {
-      params.append("year_set", yearSet);
-    }
-    const url = `/api/v1/${dataModel}/timeseries/batch?${params.toString()}`;
-    const body: { locations: GridLocation[]; heights?: number[] } = {
+    const url = `/api/v1/${dataModel}/timeseries/batch`;
+    const body: TimeseriesBatchRequestBody = {
       locations: gridLocations,
+      period,
     };
+    if (yearSet) body.year_set = yearSet;
     if (heights?.length) body.heights = heights;
-    const options = {
+    if (includeWindDirection) body.include_winddirection = true;
+    return fetchBlobWrapper(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    };
-    return fetchBlobWrapper(url, options);
+    });
   }
 };
