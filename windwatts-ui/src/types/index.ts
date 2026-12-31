@@ -10,6 +10,7 @@ export type {
   ProductionRequestBody,
   PowerCurveBody,
   TimeseriesEnergyRequestBody,
+  TimeseriesBatchRequestBody,
   TimeseriesEnergyBatchRequestBody,
   NearestGridLocationRequest,
   CSVExportRequest,

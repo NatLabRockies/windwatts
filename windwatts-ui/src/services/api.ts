@@ -18,8 +18,8 @@ import {
   EnergyProductionRequest,
   ProductionRequestBody,
   TimeseriesEnergyRequestBody,
+  TimeseriesBatchRequestBody,
   TimeseriesEnergyBatchRequestBody,
-  GridLocation,
 } from "../types";
 
 export const fetchWrapper = async <T>(

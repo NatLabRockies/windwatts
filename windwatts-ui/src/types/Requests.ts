@@ -57,6 +57,14 @@ export interface TimeseriesEnergyRequestBody {
   custom_power_curve?: PowerCurveBody;
 }
 
+export interface TimeseriesBatchRequestBody {
+  locations: GridLocation[];
+  period: string;
+  year_set?: string;
+  heights?: number[];
+  include_winddirection?: boolean;
+}
+
 export interface TimeseriesEnergyBatchRequestBody {
   locations: GridLocation[];
   period: string;
