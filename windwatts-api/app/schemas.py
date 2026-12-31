@@ -277,7 +277,13 @@ class TimeseriesBatchRequestPayload(BaseModel):
         min_length=1,
         description="List of grid locations to download timeseries data for",
     )
-    heights: Optional[List[int]] = Field(None, max_length=10, description="List of heights in meters.")
+    heights: Optional[List[int]] = Field(
+        None, max_length=10, description="List of heights in meters."
+    )
+    include_winddirection: bool = Field(
+        False,
+        description="Include wind direction for requested heights that have direction data (hourly only).",
+    )
     years: Optional[List[int]] = Field(
         None, description="Specific years to include. Example: [2015, 2019, 2022]"
     )
@@ -332,7 +338,9 @@ class PowerCurveData(BaseModel):
 
 class TimeseriesEnergyRequestPayload(BaseModel):
     gridIndex: str = Field(..., description="Grid index identifier")
-    heights: Optional[List[int]] = Field(None, max_length=10, description="List of heights in meters.")
+    heights: Optional[List[int]] = Field(
+        None, max_length=10, description="List of heights in meters."
+    )
     turbine: Optional[str] = Field(
         None,
         min_length=1,
@@ -401,7 +409,9 @@ class TimeseriesEnergyBatchRequestPayload(BaseModel):
         min_length=1,
         description="List of grid locations to download timeseries data for",
     )
-    heights: Optional[List[int]] = Field(None, max_length=10, description="List of heights in meters.")
+    heights: Optional[List[int]] = Field(
+        None, max_length=10, description="List of heights in meters."
+    )
     turbine: Optional[str] = Field(
         None,
         min_length=1,

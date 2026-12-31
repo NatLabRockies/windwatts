@@ -234,7 +234,7 @@ def get_timeseries_core(
         year_set (str): Full or Sample dataset to download.
         heights (List[int]): Windspeed heights to include; None/empty -> the model's native windspeed heights.
         include_winddirection (bool): Also include the winddirection column for each
-            requested height (native heights only). Used by windrose; off by default.
+            requested height (native heights only for now). Used by windrose and CSV export"; off by default.
         return_dataframe: If True, return DataFrame instead of CSV string
 
     Returns:
@@ -244,6 +244,9 @@ def get_timeseries_core(
     model = validate_model_for_timeseries(model)
     source = validate_source(model, source)
     period = validate_period_type(model, period, "timeseries")
+
+    if include_winddirection and period != "hourly":
+        raise HTTPException(400, "Wind direction is only available for hourly exports.")
 
     if year_range:
         start_year, end_year = validate_year_range(year_range, model)

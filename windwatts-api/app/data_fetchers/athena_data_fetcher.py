@@ -5,7 +5,7 @@ import threading
 from .abstract_data_fetcher import AbstractDataFetcher
 from app.spatial.global_spatial_manager import spatial_manager
 from app.utils.wind_processing import (
-    resolve_heights,
+    resolve_windspeed_heights,
     interpolate_windspeed,
     aggregate,
     aggregate_quantile,
@@ -77,7 +77,7 @@ class AthenaDataFetcher(AbstractDataFetcher):
         """
         point = spatial_manager.find_nearest(lat, lng, self.model_key)
         print(f"POINT for ({lat}, {lng}) -> ({point.latitude},{point.longitude})")
-        height_info = resolve_heights(height, self._available_heights())
+        height_info = resolve_windspeed_heights(height, self._available_heights())
         df = self._cache_df(point.index, point.tile)
 
         if not height_info["exact"]:
@@ -104,7 +104,7 @@ class AthenaDataFetcher(AbstractDataFetcher):
             DataFrame: Raw wind data without aggregation.
         """
         point = spatial_manager.find_nearest(lat, lng, self.model_key)
-        height_info = resolve_heights(height, self._available_heights())
+        height_info = resolve_windspeed_heights(height, self._available_heights())
         df = self._cache_df(point.index, point.tile)
 
         if not height_info["exact"]:
