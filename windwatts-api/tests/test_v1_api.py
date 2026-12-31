@@ -506,6 +506,69 @@ class TestV1WindRose:
         assert response.status_code == 400
 
 
+class TestV1TimeseriesWindDirection:
+    """Test include_winddirection on the timeseries download endpoints."""
+
+    URL = "/api/v1/era5-timeseries/timeseries?gridIndex=026131"
+
+    @staticmethod
+    def _requested_cols(mock_router):
+        "Columns the endpoint asked the data fetcher for."
+        return mock_router.fetch_data.call_args[0][0]["cols"]
+
+    @patch("app.controllers.wind_data_controller.data_fetcher_router")
+    def test_all_heights_include_all_direction_heights(self, mock_router):
+        "No heights means all heights, so direction at 10m and 100m."
+        mock_router.fetch_data.return_value = TestV1WindRose._mock_timeseries_df()
+        response = client.get(f"{self.URL}&include_winddirection=true")
+        assert response.status_code == 200
+        header = response.text.splitlines()[0]
+        assert "winddirection_10m" in header
+        assert "winddirection_100m" in header
+
+    @patch("app.controllers.wind_data_controller.data_fetcher_router")
+    def test_direction_follows_requested_heights(self, mock_router):
+        "Direction only for requested heights that have it (40m doesn't)."
+        mock_router.fetch_data.return_value = TestV1WindRose._mock_timeseries_df()
+        response = client.get(
+            f"{self.URL}&heights=40&heights=100&include_winddirection=true"
+        )
+        assert response.status_code == 200
+        cols = self._requested_cols(mock_router)
+        assert "winddirection_100m" in cols
+        assert "winddirection_10m" not in cols
+
+    @patch("app.controllers.wind_data_controller.data_fetcher_router")
+    def test_no_direction_without_flag(self, mock_router):
+        mock_router.fetch_data.return_value = TestV1WindRose._mock_timeseries_df()
+        response = client.get(f"{self.URL}&heights=100")
+        assert response.status_code == 200
+        cols = self._requested_cols(mock_router)
+        assert not any(c.startswith("winddirection") for c in cols)
+
+    def test_direction_monthly_rejected(self):
+        response = client.get(
+            f"{self.URL}&heights=100&include_winddirection=true&period=monthly"
+        )
+        assert response.status_code == 400
+
+    @patch("app.controllers.wind_data_controller.data_fetcher_router")
+    def test_batch_include_winddirection(self, mock_router):
+        mock_router.fetch_data.return_value = TestV1WindRose._mock_timeseries_df()
+        response = client.post(
+            "/api/v1/era5-timeseries/timeseries/batch",
+            json={
+                "locations": [
+                    {"index": "026131", "latitude": 40.0, "longitude": -100.0}
+                ],
+                "heights": [100],
+                "include_winddirection": True,
+            },
+        )
+        assert response.status_code == 200
+        assert "winddirection_100m" in self._requested_cols(mock_router)
+
+
 class TestV1PostProductionEndpoints:
     """Test POST production endpoint with reference and custom power curves."""
 
