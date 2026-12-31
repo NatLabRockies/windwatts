@@ -415,7 +415,7 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
                   variant="subtitle2"
                   sx={{ fontWeight: 600, mb: 1.5 }}
                 >
-                  📏 Heights
+                  Heights
                 </Typography>
                 <RadioGroup
                   row

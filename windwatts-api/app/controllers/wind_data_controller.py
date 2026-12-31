@@ -531,7 +531,7 @@ def download_timeseries(
         ..., description="Data model, for example, era5-timeseries or wtk-timeseries"
     ),
     gridIndex: str = Query(..., description="Grid index identifier"),
-    heights: Optional[List[int]] = Query(None, description="List of Heights in meters"),
+    heights: Optional[List[int]] = Query(None, max_length=10, description="List of Heights in meters"),
     year_range: Optional[str] = Query(
         None, description="Range of years for download. Format: YYYY-YYYY"
     ),
