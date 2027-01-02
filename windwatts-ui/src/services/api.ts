@@ -18,6 +18,7 @@ import {
   EnergyProductionRequest,
   ProductionRequestBody,
   TimeseriesEnergyRequestBody,
+  TimeseriesBatchRequestBody,
   TimeseriesEnergyBatchRequestBody,
 } from "../types";
 
@@ -241,6 +242,8 @@ export const getExportCSV = async (
     turbine,
     customPowerCurve,
     yearSet,
+    heights,
+    includeWindDirection,
   }: CSVExportRequest,
   includeEnergy: boolean
 ): Promise<Response> => {
@@ -251,10 +254,10 @@ export const getExportCSV = async (
       );
     }
     // Energy export
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
     const url = `/api/v1/${dataModel}/timeseries/energy`;
     const body: TimeseriesEnergyRequestBody = { gridIndex, period };
     if (yearSet) body.year_set = yearSet;
+    if (heights?.length) body.heights = heights;
     if (customPowerCurve && customPowerCurve.length > 0) {
       body.custom_power_curve = {
         wind_speed_ms: customPowerCurve.map((p) => p.ws),
@@ -277,7 +280,10 @@ export const getExportCSV = async (
     if (yearSet) {
       params.append("year_set", yearSet);
     }
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
+    heights?.forEach((h) => params.append("heights", String(h)));
+    if (includeWindDirection) {
+      params.append("include_winddirection", "true");
+    }
     const url = `/api/v1/${dataModel}/timeseries?${params.toString()}`;
     const options = {
       method: "GET",
@@ -298,6 +304,8 @@ export const getBatchExportCSV = async (
     turbine,
     customPowerCurve,
     yearSet,
+    heights,
+    includeWindDirection,
   }: CSVBatchExportRequest,
   includeEnergy: boolean
 ): Promise<Response> => {
@@ -308,13 +316,13 @@ export const getBatchExportCSV = async (
       );
     }
     // Batch energy export
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
     const url = `/api/v1/${dataModel}/timeseries/energy/batch`;
     const body: TimeseriesEnergyBatchRequestBody = {
       locations: gridLocations,
       period,
     };
     if (yearSet) body.year_set = yearSet;
+    if (heights?.length) body.heights = heights;
     if (customPowerCurve && customPowerCurve.length > 0) {
       body.custom_power_curve = {
         wind_speed_ms: customPowerCurve.map((p) => p.ws),
@@ -330,24 +338,18 @@ export const getBatchExportCSV = async (
     });
   } else {
     // Batch timeseries export
-    const params = new URLSearchParams({
-      period: period,
-    });
-    if (yearSet) {
-      params.append("year_set", yearSet);
-    }
-    dataModel = "era5-timeseries"; // Hardcode timeseries model
-    const url = `/api/v1/${dataModel}/timeseries/batch?${params.toString()}`;
-    const body = {
+    const url = `/api/v1/${dataModel}/timeseries/batch`;
+    const body: TimeseriesBatchRequestBody = {
       locations: gridLocations,
+      period,
     };
-    const options = {
+    if (yearSet) body.year_set = yearSet;
+    if (heights?.length) body.heights = heights;
+    if (includeWindDirection) body.include_winddirection = true;
+    return fetchBlobWrapper(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    };
-    return fetchBlobWrapper(url, options);
+    });
   }
 };

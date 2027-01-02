@@ -52,14 +52,24 @@ export interface TimeseriesEnergyRequestBody {
   gridIndex: string;
   period: string;
   year_set?: string;
+  heights?: number[];
   turbine?: string;
   custom_power_curve?: PowerCurveBody;
+}
+
+export interface TimeseriesBatchRequestBody {
+  locations: GridLocation[];
+  period: string;
+  year_set?: string;
+  heights?: number[];
+  include_winddirection?: boolean;
 }
 
 export interface TimeseriesEnergyBatchRequestBody {
   locations: GridLocation[];
   period: string;
   year_set?: string;
+  heights?: number[];
   turbine?: string;
   custom_power_curve?: PowerCurveBody;
 }
@@ -78,6 +88,8 @@ export interface CSVExportRequest {
   turbine?: string;
   customPowerCurve?: PowerCurvePoint[];
   yearSet?: "full" | "sample";
+  heights?: number[];
+  includeWindDirection?: boolean;
 }
 
 export interface CSVBatchExportRequest {
@@ -87,4 +99,6 @@ export interface CSVBatchExportRequest {
   turbine?: string;
   customPowerCurve?: PowerCurvePoint[];
   yearSet?: "full" | "sample";
+  heights?: number[];
+  includeWindDirection?: boolean;
 }

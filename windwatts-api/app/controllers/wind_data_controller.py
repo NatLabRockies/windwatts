@@ -531,7 +531,13 @@ def download_timeseries(
         ..., description="Data model, for example, era5-timeseries or wtk-timeseries"
     ),
     gridIndex: str = Query(..., description="Grid index identifier"),
-    heights: Optional[List[int]] = Query(None, description="List of Heights in meters"),
+    heights: Optional[List[int]] = Query(
+        None, max_length=10, description="List of Heights in meters"
+    ),
+    include_winddirection: bool = Query(
+        False,
+        description="Include wind direction for requested heights that have direction data (hourly only).",
+    ),
     year_range: Optional[str] = Query(
         None, description="Range of years for download. Format: YYYY-YYYY"
     ),
@@ -558,6 +564,7 @@ def download_timeseries(
     - **model**: Data model, for example, era5-timeseries or wtk-timeseries
     - **gridIndex**: Grid index from grid-points endpoint
     - **heights**: List of hub heights in meters (optional; defaults to all available heights, interpolated when non-native)
+    - **include_winddirection**: Include wind direction for requested heights that have direction data (hourly only).
     - **year_range**: Range of years for download. Format: YYYY-YYYY.
     - **year_set**: Full or Sample dataset to download (optional)
     - **years**: Specific years to include (optional). Example: [2015, 2019, 2022]
@@ -576,6 +583,7 @@ def download_timeseries(
             year_range,
             year_set,
             heights,
+            include_winddirection=include_winddirection,
         )
 
         return StreamingResponse(
@@ -617,6 +625,7 @@ def download_timeseries_batch(
     - **model**: Data model (era5-timeseries or wtk-timeseries)
     - **payload**: Request body containing:
       - **heights**: List of hub heights in meters (optional)
+      - **include_winddirection**: Include wind direction for requested heights that have direction data (hourly only).
       - **locations**: List of grid locations with indices (use grid-points endpoint)
       - **years**: Specific years to include (optional). Example: [2015, 2019, 2022]
       - **year_range**: Range of years for download. Format: YYYY-YYYY. (optional)
@@ -640,6 +649,7 @@ def download_timeseries_batch(
                     payload.year_range,
                     payload.year_set,
                     payload.heights,
+                    include_winddirection=payload.include_winddirection,
                 )
                 file_name = f"wind_data_{format_coordinate(loc.latitude)}_{format_coordinate(loc.longitude)}.csv"
                 zf.writestr(file_name, csv_content)

@@ -6,14 +6,16 @@ from typing import List, Optional
 from app.config.model_config import MODEL_CONFIG, TEMPORAL_SCHEMAS, S3_SCHEMAS
 
 
-def resolve_heights(target_height: int, available_heights: list[int]) -> dict:
+def resolve_windspeed_heights(
+    target_height: int, available_ws_heights: list[int]
+) -> dict:
     """
-    Determine what columns to fetch for a given target height.
+    Determine what windspeed columns to fetch for a given target height.
 
     Returns dict with:
         exact (bool), columns (list[str]), lower (int|None), upper (int|None)
     """
-    if target_height in available_heights:
+    if target_height in available_ws_heights:
         return {
             "exact": True,
             "columns": [f"windspeed_{target_height}m"],
@@ -21,7 +23,7 @@ def resolve_heights(target_height: int, available_heights: list[int]) -> dict:
             "upper": None,
         }
 
-    sorted_h = sorted(available_heights)
+    sorted_h = sorted(available_ws_heights)
     idx = bisect.bisect_left(sorted_h, target_height)
 
     if idx == 0 or idx >= len(sorted_h):
@@ -36,6 +38,19 @@ def resolve_heights(target_height: int, available_heights: list[int]) -> dict:
         "upper": upper,
         "columns": [f"windspeed_{lower}m", f"windspeed_{upper}m"],
     }
+
+
+def resolve_winddirection_columns(
+    height: int, available_wd_heights: list[int]
+) -> list[str]:
+    """Winddirection columns needed for a height.
+
+    Native heights only for now. When winddirection interpolation is added,
+    return the bracketing columns here (like resolve_windspeed_heights does for windspeed).
+    """
+    if height in available_wd_heights:
+        return [f"winddirection_{height}m"]
+    return []
 
 
 def _power_law(
@@ -281,15 +296,15 @@ def resolve_timeseries_columns(
     cols = [col for col in temporal_cols if col not in partition_cols]
     heights_info = {}
     for height in heights:
-        info = resolve_heights(height, available_ws_heights)
+        info = resolve_windspeed_heights(height, available_ws_heights)
         heights_info[height] = info
-        for col in info["columns"]:
-            if col not in cols:
-                cols.append(col)
-        if include_winddirection and height in available_wd_heights:
-            wd_col = f"winddirection_{height}m"
-            if wd_col not in cols:
-                cols.append(wd_col)
+        for ws_col in info["columns"]:
+            if ws_col not in cols:
+                cols.append(ws_col)
+        if include_winddirection:
+            for wd_col in resolve_winddirection_columns(height, available_wd_heights):
+                if wd_col not in cols:
+                    cols.append(wd_col)
     return cols, heights_info
 
 

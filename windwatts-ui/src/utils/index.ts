@@ -173,3 +173,27 @@ export function getOutOfBoundsMessage(
     `Lat: [${bounds.minLat} ~ ${bounds.maxLat}], Lng: [${bounds.minLng} ~ ${bounds.maxLng}]`
   );
 }
+
+export const validateExportHeight = (
+  height: number,
+  selectedHeights: number[],
+  availableHeights: number[],
+  maxHeights: number
+): string | null => {
+  const min = Math.min(...availableHeights);
+  const max = Math.max(...availableHeights);
+
+  if (!Number.isInteger(height)) {
+    return "Height must be a whole number.";
+  }
+  if (height < min || height > max) {
+    return `Height must be between ${min}m and ${max}m.`;
+  }
+  if (selectedHeights.includes(height)) {
+    return `Height ${height}m is already selected.`;
+  }
+  if (selectedHeights.length >= maxHeights) {
+    return `You can select up to ${maxHeights} heights.`;
+  }
+  return null;
+};

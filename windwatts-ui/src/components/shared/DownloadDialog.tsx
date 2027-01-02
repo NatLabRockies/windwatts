@@ -17,16 +17,23 @@ import {
   Card,
   CardContent,
   Tooltip,
+  ToggleButton,
+  TextField,
+  InputAdornment,
+  Chip,
 } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useState, useContext } from "react";
-import { DATA_MODEL_INFO } from "../../constants";
+import { DATA_MODEL_INFO, MAX_EXPORT_HEIGHTS } from "../../constants";
 import { useDownloadCSVFile, useNearestGridLocation } from "../../hooks";
 import { SettingsContext } from "../../providers/SettingsContext";
-import { formatCoordinate } from "../../utils";
+import { formatCoordinate, validateExportHeight } from "../../utils";
+import { SettingToggleButtonGroup } from "../settings/SettingToggleButtonGroup";
 
 export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [heightInput, setHeightInput] = useState("");
+  const [heightInputError, setHeightInputError] = useState<string | null>(null);
 
   const [n_neighbors, setN_neighbors] = useState(1); // single nearest neighbor
   void setN_neighbors; // avoid unused variable warning
@@ -45,7 +52,92 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
     setYearSet,
     fullYearRange,
     sampleYearRange,
+    heightMode,
+    setHeightMode,
+    selectedHeights,
+    setSelectedHeights,
+    availableHeights,
+    canInterpolate,
+    isLoadingModelInfo,
+    includeWindDirection,
+    setIncludeWindDirection,
+    windDirectionHeights,
+    exportDirectionHeights,
+    canIncludeWindDirection,
   } = useDownloadCSVFile();
+
+  const { currentPosition, preferredModel, hubHeight } =
+    useContext(SettingsContext);
+
+  const hasHeightOptions = availableHeights.length > 0;
+  const hasSelectedHeights = heightMode === "all" || selectedHeights.length > 0;
+  const minHeight = Math.min(...availableHeights);
+  const maxHeight = Math.max(...availableHeights);
+  const sortedSelectedHeights = [...selectedHeights].sort((a, b) => a - b);
+  const interpolatedHeights = sortedSelectedHeights.filter(
+    (h) => !availableHeights.includes(h)
+  );
+  const isWindDirectionChecked =
+    includeWindDirection && canIncludeWindDirection;
+  const formatHeights = (heights: number[], separator: string) => {
+    return heights.map((h) => `${h}m`).join(separator);
+  };
+  const windDirectionCaption = canIncludeWindDirection
+    ? `Add wind direction at ${formatHeights(exportDirectionHeights, ", ")} (native heights, not interpolated)`
+    : period !== "hourly" || includeEnergy
+      ? "Available for hourly exports without energy results"
+      : `Select ${formatHeights(windDirectionHeights, " or ")} to include wind direction`;
+
+  const handleNativeHeightsChange = (
+    _: React.MouseEvent<HTMLElement>,
+    newNativeHeights: number[]
+  ) => {
+    const newHeights = [...newNativeHeights, ...interpolatedHeights];
+    if (newHeights.length > MAX_EXPORT_HEIGHTS) return;
+    setSelectedHeights(newHeights);
+  };
+
+  const handleHeightModeChange = (newMode: "all" | "custom") => {
+    setHeightMode(newMode);
+    if (newMode === "custom" && selectedHeights.length === 0) {
+      const roundedHubHeight = Math.round(hubHeight);
+      const isSelectable = canInterpolate
+        ? roundedHubHeight >= minHeight && roundedHubHeight <= maxHeight
+        : availableHeights.includes(roundedHubHeight);
+      if (isSelectable) {
+        setSelectedHeights([roundedHubHeight]);
+      }
+    }
+  };
+
+  const addCustomHeight = () => {
+    if (heightInput.trim() === "") return;
+    const parsed = Number(heightInput);
+    const error = validateExportHeight(
+      parsed,
+      selectedHeights,
+      availableHeights,
+      MAX_EXPORT_HEIGHTS
+    );
+    if (error) {
+      setHeightInputError(error);
+      return;
+    }
+    setSelectedHeights([...selectedHeights, parsed]);
+    setHeightInput("");
+    setHeightInputError(null);
+  };
+
+  const removeHeight = (height: number) => {
+    setSelectedHeights(selectedHeights.filter((h) => h !== height));
+  };
+
+  const handleHeightInputKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === "Enter") addCustomHeight();
+  };
+
   const {
     gridLocations,
     isLoading: isLoadingGridLocation,
@@ -53,7 +145,6 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
     retry: retryGridLocation,
   } = useNearestGridLocation(n_neighbors);
 
-  const { currentPosition, preferredModel } = useContext(SettingsContext);
   const { lat, lng } = currentPosition || {};
   const dataModel =
     preferredModel === "wem-quantiles" ? "era5-quantiles" : preferredModel;
@@ -69,7 +160,11 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
     (n_neighbors > 1 && gridLocations.length >= n_neighbors);
 
   const canConfirm =
-    !isProcessing && !hasError && !!gridLocations && hasEnoughNeighbors;
+    !isProcessing &&
+    !hasError &&
+    !!gridLocations &&
+    hasEnoughNeighbors &&
+    hasSelectedHeights;
 
   const handleConfirm = async () => {
     setDownloadError(null);
@@ -259,20 +354,6 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
                 <Typography variant="body2" sx={{ mb: 1 }}>
                   <strong>Data Source:</strong> {downloadInfo.description}
                 </Typography>
-
-                {downloadInfo.wind_speed_heights && (
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Windspeed Heights:</strong>{" "}
-                    {downloadInfo.wind_speed_heights.join(", ")}
-                  </Typography>
-                )}
-
-                {downloadInfo.wind_direction_heights && (
-                  <Typography variant="body2" sx={{ mb: 1 }}>
-                    <strong>Wind Direction Heights:</strong>{" "}
-                    {downloadInfo.wind_direction_heights.join(", ")}
-                  </Typography>
-                )}
               </>
             )
           )}
@@ -341,6 +422,259 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
                 </RadioGroup>
               </CardContent>
             </Card>
+
+            {/* Height Selection Card */}
+            <Card variant="outlined">
+              <CardContent>
+                <Typography
+                  variant="subtitle2"
+                  sx={{ fontWeight: 600, mb: 1.5 }}
+                >
+                  Heights
+                </Typography>
+                <RadioGroup
+                  row
+                  value={heightMode}
+                  onChange={(e) =>
+                    handleHeightModeChange(e.target.value as "all" | "custom")
+                  }
+                  sx={{ gap: 2, mb: heightMode === "all" ? -1 : 0 }}
+                >
+                  <FormControlLabel
+                    value="all"
+                    control={<Radio size="small" />}
+                    label={
+                      <Box sx={{ ml: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          All Heights
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{ color: "text.secondary", display: "block" }}
+                        >
+                          {isLoadingModelInfo ? (
+                            <Skeleton variant="text" width={120} />
+                          ) : hasHeightOptions ? (
+                            <Tooltip
+                              title={`Windspeed at ${availableHeights.map((h) => `${h}m`).join(", ")}`}
+                              placement="top"
+                              arrow
+                            >
+                              <Box
+                                component="span"
+                                sx={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 0.3,
+                                }}
+                              >
+                                {availableHeights.length} heights, {minHeight}–
+                                {maxHeight}m
+                                <InfoOutlinedIcon sx={{ fontSize: 12 }} />
+                              </Box>
+                            </Tooltip>
+                          ) : (
+                            "All supported heights"
+                          )}
+                        </Typography>
+                      </Box>
+                    }
+                  />
+                  <FormControlLabel
+                    value="custom"
+                    disabled={!hasHeightOptions}
+                    control={<Radio size="small" />}
+                    label={
+                      <Box sx={{ ml: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                          Choose Heights
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{ color: "text.secondary", display: "block" }}
+                        >
+                          Specific or custom heights
+                        </Typography>
+                      </Box>
+                    }
+                  />
+                </RadioGroup>
+
+                {heightMode === "custom" && (
+                  <Box sx={{ mt: 2 }}>
+                    {/* Native heights */}
+                    <SettingToggleButtonGroup
+                      value={selectedHeights.filter((h) =>
+                        availableHeights.includes(h)
+                      )}
+                      onChange={handleNativeHeightsChange}
+                      size="small"
+                      aria-label="export heights"
+                      sx={{ flexWrap: "wrap" }}
+                    >
+                      {availableHeights.map((h) => (
+                        <ToggleButton key={h} value={h}>
+                          <Typography variant="body2">{h}m</Typography>
+                        </ToggleButton>
+                      ))}
+                    </SettingToggleButtonGroup>
+                    {/* Custom height input (only when the model interpolates) */}
+                    {canInterpolate && (
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: 1,
+                          mt: 2,
+                        }}
+                      >
+                        <TextField
+                          value={heightInput}
+                          onChange={(e) => {
+                            setHeightInput(e.target.value);
+                            setHeightInputError(null);
+                          }}
+                          onKeyDown={handleHeightInputKeyDown}
+                          size="small"
+                          type="number"
+                          label="Custom height"
+                          error={!!heightInputError}
+                          helperText={heightInputError}
+                          slotProps={{
+                            input: {
+                              endAdornment: (
+                                <InputAdornment position="end">
+                                  m
+                                </InputAdornment>
+                              ),
+                            },
+                            htmlInput: {
+                              min: minHeight,
+                              max: maxHeight,
+                              step: 1,
+                              "aria-label": "custom height input",
+                            },
+                          }}
+                          sx={{ width: 160 }}
+                        />
+                        <Button
+                          onClick={addCustomHeight}
+                          variant="outlined"
+                          disabled={heightInput.trim() === ""}
+                          sx={{ textTransform: "none", height: 40 }}
+                        >
+                          Add
+                        </Button>
+                      </Box>
+                    )}
+
+                    {/* Custom (interpolated) heights */}
+                    {interpolatedHeights.length > 0 && (
+                      <Box
+                        sx={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: 1,
+                          mt: 1,
+                        }}
+                      >
+                        {interpolatedHeights.map((h) => (
+                          <Chip
+                            key={h}
+                            label={`${h}m`}
+                            size="small"
+                            variant="outlined"
+                            color="primary"
+                            onDelete={() => removeHeight(h)}
+                          />
+                        ))}
+                      </Box>
+                    )}
+
+                    {canInterpolate && (
+                      <Typography
+                        variant="caption"
+                        sx={{ mt: 1, display: "block" }}
+                      >
+                        * Heights between {minHeight}m and {maxHeight}m that are
+                        not listed above are interpolated (no extrapolation).
+                      </Typography>
+                    )}
+                    {/* Summary */}
+                    {sortedSelectedHeights.length > 0 ? (
+                      <Typography variant="body2" sx={{ mt: 1 }}>
+                        <strong>Export includes:</strong>{" "}
+                        {sortedSelectedHeights.map((h) => `${h}m`).join(", ")}
+                        {includeEnergy && " (with energy for each height)"}
+                      </Typography>
+                    ) : (
+                      <Typography
+                        variant="body2"
+                        sx={{ mt: 1, color: "warning.main" }}
+                      >
+                        Select at least one height to export.
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Include Winddirection Option Card */}
+            {windDirectionHeights.length > 0 && (
+              <Card
+                variant="outlined"
+                sx={{
+                  bgcolor: isWindDirectionChecked
+                    ? "action.hover"
+                    : "transparent",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                <CardContent>
+                  <FormControlLabel
+                    disabled={!canIncludeWindDirection}
+                    control={
+                      <Checkbox
+                        checked={isWindDirectionChecked}
+                        onChange={(e) =>
+                          setIncludeWindDirection(e.target.checked)
+                        }
+                        size="small"
+                      />
+                    }
+                    label={
+                      <Box sx={{ ml: 1 }}>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{
+                            fontWeight: 600,
+                            color: isWindDirectionChecked
+                              ? "primary.main"
+                              : canIncludeWindDirection
+                                ? "text.primary"
+                                : "text.disabled",
+                          }}
+                        >
+                          Include Wind Direction
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block",
+                            mt: 0.5,
+                          }}
+                        >
+                          {windDirectionCaption}
+                        </Typography>
+                      </Box>
+                    }
+                    sx={{ width: "100%", alignItems: "flex-start", mb: -1 }}
+                  />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Include Energy Option Card */}
             <Card

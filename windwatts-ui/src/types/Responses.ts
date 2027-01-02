@@ -32,6 +32,7 @@ export interface ModelInfoResponse {
   available_years: number[];
   sample_years: number[];
   available_heights: Record<string, number[]>;
+  supports_interpolation: string;
   grid_info: Record<string, AlphaNumeric>;
   references: string[];
   links: string[];
