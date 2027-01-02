@@ -18,6 +18,7 @@ export const useDownloadCSVFile = () => {
   const [includeEnergy, setIncludeEnergy] = useState(false);
   const [period, setPeriod] = useState<"hourly" | "monthly">("hourly");
   const [yearSet, setYearSet] = useState<"full" | "sample">("full");
+  const [includeWindDirection, setIncludeWindDirection] = useState(false);
   const { currentPosition, preferredModel, turbine, customCurves } =
     useContext(SettingsContext);
   const dataModel =
@@ -43,6 +44,19 @@ export const useDownloadCSVFile = () => {
     return [...heights].sort((a, b) => a - b);
   }, [modelInfo]);
   const canInterpolate: boolean = modelInfo?.supports_interpolation === "True";
+
+  const windDirectionHeights: number[] = useMemo(() => {
+    const heights = modelInfo?.available_heights?.winddirection ?? [];
+    return [...heights].sort((a, b) => a - b);
+  }, [modelInfo]);
+
+  const exportDirectionHeights: number[] =
+    heightMode === "all"
+      ? windDirectionHeights
+      : windDirectionHeights.filter((h) => selectedHeights.includes(h));
+
+  const canIncludeWindDirection: boolean =
+    exportDirectionHeights.length > 0 && !includeEnergy && period === "hourly";
 
   const fullYearRange: string = useMemo(() => {
     if (!modelInfo?.available_years) return "All available years";
@@ -86,6 +100,7 @@ export const useDownloadCSVFile = () => {
             : {}),
           yearSet: yearSet,
           heights: heights,
+          includeWindDirection: canIncludeWindDirection && includeWindDirection,
         },
         includeEnergy
       );
@@ -116,6 +131,7 @@ export const useDownloadCSVFile = () => {
             : {}),
           yearSet: yearSet,
           heights: heights,
+          includeWindDirection: canIncludeWindDirection && includeWindDirection,
         },
         includeEnergy
       );
@@ -151,5 +167,10 @@ export const useDownloadCSVFile = () => {
     availableHeights,
     canInterpolate,
     isLoadingModelInfo,
+    includeWindDirection,
+    setIncludeWindDirection,
+    windDirectionHeights,
+    exportDirectionHeights,
+    canIncludeWindDirection,
   };
 };

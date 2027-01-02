@@ -59,6 +59,11 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
     availableHeights,
     canInterpolate,
     isLoadingModelInfo,
+    includeWindDirection,
+    setIncludeWindDirection,
+    windDirectionHeights,
+    exportDirectionHeights,
+    canIncludeWindDirection,
   } = useDownloadCSVFile();
 
   const { currentPosition, preferredModel, hubHeight } =
@@ -72,6 +77,16 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
   const interpolatedHeights = sortedSelectedHeights.filter(
     (h) => !availableHeights.includes(h)
   );
+  const isWindDirectionChecked =
+    includeWindDirection && canIncludeWindDirection;
+  const formatHeights = (heights: number[], separator: string) => {
+    return heights.map((h) => `${h}m`).join(separator);
+  };
+  const windDirectionCaption = canIncludeWindDirection
+    ? `Add wind direction at ${formatHeights(exportDirectionHeights, ", ")} (native heights, not interpolated)`
+    : period !== "hourly" || includeEnergy
+      ? "Available for hourly exports without energy results"
+      : `Select ${formatHeights(windDirectionHeights, " or ")} to include wind direction`;
 
   const handleNativeHeightsChange = (
     _: React.MouseEvent<HTMLElement>,
@@ -604,6 +619,62 @@ export const DownloadDialog = ({ onClose }: { onClose: () => void }) => {
                 )}
               </CardContent>
             </Card>
+
+            {/* Include Winddirection Option Card */}
+            {windDirectionHeights.length > 0 && (
+              <Card
+                variant="outlined"
+                sx={{
+                  bgcolor: isWindDirectionChecked
+                    ? "action.hover"
+                    : "transparent",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                <CardContent>
+                  <FormControlLabel
+                    disabled={!canIncludeWindDirection}
+                    control={
+                      <Checkbox
+                        checked={isWindDirectionChecked}
+                        onChange={(e) =>
+                          setIncludeWindDirection(e.target.checked)
+                        }
+                        size="small"
+                      />
+                    }
+                    label={
+                      <Box sx={{ ml: 1 }}>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{
+                            fontWeight: 600,
+                            color: isWindDirectionChecked
+                              ? "primary.main"
+                              : canIncludeWindDirection
+                                ? "text.primary"
+                                : "text.disabled",
+                          }}
+                        >
+                          Include Wind Direction
+                        </Typography>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            color: "text.secondary",
+                            display: "block",
+                            mt: 0.5,
+                          }}
+                        >
+                          {windDirectionCaption}
+                        </Typography>
+                      </Box>
+                    }
+                    sx={{ width: "100%", alignItems: "flex-start", mb: -1 }}
+                  />
+                </CardContent>
+              </Card>
+            )}
 
             {/* Include Energy Option Card */}
             <Card
